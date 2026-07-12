@@ -33,7 +33,7 @@ export function SettingsPage() {
             value={settings?.default_action ?? "deny"}
             onValueChange={(v) => updateMutation.mutate(v as "allow" | "deny")}
           >
-            <SelectTrigger className="w-48">
+            <SelectTrigger className="w-full sm:w-48">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

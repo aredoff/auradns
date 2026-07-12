@@ -65,52 +65,73 @@ export function QueriesPage() {
               placeholder="Filter domain..."
               value={domain}
               onChange={(e) => setDomain(e.target.value)}
-              className="w-48"
+              className="w-full sm:w-48"
             />
             <Input
               placeholder="Filter client IP..."
               value={clientIp}
               onChange={(e) => setClientIp(e.target.value)}
-              className="w-48"
+              className="w-full sm:w-48"
             />
-            <Tabs value={action || "all"} onValueChange={(v) => setAction(v === "all" ? "" : v)}>
-              <TabsList>
-                <TabsTrigger value="all">All</TabsTrigger>
-                <TabsTrigger value="blocked">Blocked</TabsTrigger>
-                <TabsTrigger value="allowed">Allowed</TabsTrigger>
-              </TabsList>
-            </Tabs>
+            <div className="max-w-full overflow-x-auto">
+              <Tabs value={action || "all"} onValueChange={(v) => setAction(v === "all" ? "" : v)}>
+                <TabsList>
+                  <TabsTrigger value="all">All</TabsTrigger>
+                  <TabsTrigger value="blocked">Blocked</TabsTrigger>
+                  <TabsTrigger value="allowed">Allowed</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
           </div>
 
           {isLoading ? (
             <p className="text-muted-foreground">Loading...</p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Time</TableHead>
-                  <TableHead>Domain</TableHead>
-                  <TableHead>Client IP</TableHead>
-                  <TableHead>Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              <div className="space-y-2 sm:hidden">
                 {queries.map((q) => (
-                  <TableRow key={q.id}>
-                    <TableCell className="text-muted-foreground">
-                      {new Date(q.created_at).toLocaleString()}
-                    </TableCell>
-                    <TableCell className="font-mono">{q.domain}</TableCell>
-                    <TableCell>{q.client_ip}</TableCell>
-                    <TableCell>
+                  <div key={q.id} className="space-y-1 rounded-lg border p-3">
+                    <div className="break-all font-mono text-sm">{q.domain}</div>
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span>{new Date(q.created_at).toLocaleString()}</span>
                       <Badge variant={q.action === "blocked" ? "destructive" : "secondary"}>
                         {q.action}
                       </Badge>
-                    </TableCell>
-                  </TableRow>
+                    </div>
+                    <div className="text-xs">{q.client_ip}</div>
+                  </div>
                 ))}
-              </TableBody>
-            </Table>
+              </div>
+
+              <div className="hidden sm:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Time</TableHead>
+                      <TableHead>Domain</TableHead>
+                      <TableHead>Client IP</TableHead>
+                      <TableHead>Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {queries.map((q) => (
+                      <TableRow key={q.id}>
+                        <TableCell className="text-muted-foreground">
+                          {new Date(q.created_at).toLocaleString()}
+                        </TableCell>
+                        <TableCell className="font-mono">{q.domain}</TableCell>
+                        <TableCell>{q.client_ip}</TableCell>
+                        <TableCell>
+                          <Badge variant={q.action === "blocked" ? "destructive" : "secondary"}>
+                            {q.action}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
 
           {data && (

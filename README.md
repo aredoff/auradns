@@ -6,7 +6,10 @@ DNS parental control server with glob-based filtering, ClickHouse stats, and sha
 
 ```bash
 cp .env.example .env
+# Set DOT_DOMAIN and CERTBOT_EMAIL in .env
+# DNS A record for DOT_DOMAIN must point to this server
 make docker-up
+make certs
 ```
 
 Open https://aura1.example.com (or your `DOT_DOMAIN`) — default credentials: `admin` / `changeme`.

@@ -53,7 +53,7 @@ function TopDomainsTable({ title, items }: { title: string; items: TopDomain[] }
           <TableBody>
             {items.map((item) => (
               <TableRow key={item.domain}>
-                <TableCell className="font-mono">{item.domain}</TableCell>
+                <TableCell className="max-w-0 break-all font-mono">{item.domain}</TableCell>
                 <TableCell>{item.count}</TableCell>
               </TableRow>
             ))}
@@ -133,11 +133,11 @@ export function DashboardPage() {
           <CardTitle>{intervalLabels[interval]}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="h-64">
+          <div className="h-48 sm:h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="label" />
+                <XAxis dataKey="label" angle={-30} textAnchor="end" height={50} tick={{ fontSize: 10 }} />
                 <YAxis />
                 <Tooltip />
                 <Bar dataKey="blocked" fill="#ef4444" name="Blocked" />

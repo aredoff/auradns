@@ -48,27 +48,33 @@ function SortableRule({ rule, onToggle, onEdit, onDelete }: {
   }
 
   return (
-    <div ref={setNodeRef} style={style} className="flex items-center gap-4 rounded-lg border p-4">
-      <button className="cursor-grab text-muted-foreground" {...attributes} {...listeners}>
-        <GripVertical className="h-5 w-5" />
-      </button>
-      <span className="w-8 text-sm text-muted-foreground">#{rule.position}</span>
-      <Badge variant={rule.action === "deny" ? "destructive" : "success"}>{rule.action}</Badge>
-      <div className="flex flex-1 flex-wrap gap-1">
+    <div ref={setNodeRef} style={style} className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:gap-4">
+      <div className="flex items-center gap-2 sm:contents">
+        <button className="cursor-grab text-muted-foreground" {...attributes} {...listeners}>
+          <GripVertical className="h-5 w-5" />
+        </button>
+        <span className="w-8 text-sm text-muted-foreground">#{rule.position}</span>
+        <Badge variant={rule.action === "deny" ? "destructive" : "success"}>{rule.action}</Badge>
+      </div>
+      <div className="flex w-full flex-wrap gap-1 sm:flex-1">
         {rule.patterns.map((p) => (
           <Badge key={p} variant="outline" className="font-mono">{p}</Badge>
         ))}
       </div>
-      <div className="flex items-center gap-2">
-        <Switch checked={rule.enabled} onCheckedChange={(v) => onToggle(rule.id, v)} />
-        <span className="text-sm">Enabled</span>
+      <div className="flex items-center justify-between sm:justify-end sm:gap-2">
+        <div className="flex items-center gap-2">
+          <Switch checked={rule.enabled} onCheckedChange={(v) => onToggle(rule.id, v)} />
+          <span className="text-sm">Enabled</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <Button size="sm" variant="ghost" onClick={() => onEdit(rule)}>
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => onDelete(rule)}>
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
-      <Button size="sm" variant="ghost" onClick={() => onEdit(rule)}>
-        <Pencil className="h-4 w-4" />
-      </Button>
-      <Button size="sm" variant="ghost" onClick={() => onDelete(rule)}>
-        <Trash2 className="h-4 w-4" />
-      </Button>
     </div>
   )
 }
@@ -181,7 +187,7 @@ export function RulesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">Rules</h1>
         <Dialog>
           <DialogTrigger asChild>
@@ -217,15 +223,15 @@ export function RulesPage() {
         <CardHeader>
           <CardTitle>Test domain</CardTitle>
         </CardHeader>
-        <CardContent className="flex gap-4">
+        <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
           <Input
             placeholder="example.com"
             value={testDomain}
             onChange={(e) => setTestDomain(e.target.value)}
-            className="max-w-sm"
+            className="w-full sm:max-w-sm"
           />
-          <Button variant="outline" onClick={() => handleEvaluate(testDomain)}>Evaluate</Button>
-          {testResult && <span className="text-sm">{testResult}</span>}
+          <Button variant="outline" className="w-full sm:w-auto" onClick={() => handleEvaluate(testDomain)}>Evaluate</Button>
+          {testResult && <span className="text-sm break-all">{testResult}</span>}
         </CardContent>
       </Card>
 
