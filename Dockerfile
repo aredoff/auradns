@@ -8,7 +8,6 @@ RUN go mod download
 COPY pkg ./pkg
 COPY internal ./internal
 COPY cmd ./cmd
-COPY frontend/dist ./internal/web/static
 RUN CGO_ENABLED=1 GOOS=linux go build -o /panel ./cmd/panel
 
 FROM alpine:3.20
