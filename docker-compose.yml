@@ -1,0 +1,125 @@
+services:
+  nginx:
+    image: nginx:alpine
+    container_name: auradns-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOT_DOMAIN: ${DOT_DOMAIN:-aura1.example.com}
+    volumes:
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./nginx/entrypoint.sh:/entrypoint.sh:ro
+      - certbot-www:/var/www/certbot
+      - certbot-conf:/etc/letsencrypt:ro
+    entrypoint: ["/entrypoint.sh"]
+    networks:
+      - auradns
+
+  certbot:
+    image: certbot/certbot
+    container_name: auradns-certbot
+    restart: unless-stopped
+    volumes:
+      - certbot-conf:/etc/letsencrypt
+      - certbot-www:/var/www/certbot
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./scripts/certbot-renew.sh:/renew.sh:ro
+      - ./scripts/certbot-deploy.sh:/deploy.sh:ro
+    entrypoint: ["/bin/sh", "/renew.sh"]
+    depends_on:
+      nginx:
+        condition: service_started
+    networks:
+      - auradns
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8-alpine
+    container_name: auradns-clickhouse
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-auradns}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-auradns}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-auradns}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    networks:
+      - auradns
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8123/ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 30s
+
+  coredns:
+    build:
+      context: .
+      dockerfile: coredns/Dockerfile
+    container_name: auradns-coredns
+    restart: unless-stopped
+    ports:
+      - "${DNS_PORT:-53}:53/udp"
+      - "${DNS_PORT:-53}:53/tcp"
+      - "${DOT_PORT:-853}:853/tcp"
+    environment:
+      UPSTREAM_1: ${UPSTREAM_1:-1.1.1.1}
+      UPSTREAM_2: ${UPSTREAM_2:-8.8.8.8}
+      DOT_DOMAIN: ${DOT_DOMAIN:-aura1.example.com}
+      DOT_PORT: ${DOT_PORT:-853}
+      CLICKHOUSE_ADDR: ${CLICKHOUSE_ADDR:-clickhouse:9000}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-auradns}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-auradns}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-auradns}
+    volumes:
+      - ./coredns/rules:/etc/coredns/rules
+      - certbot-conf:/etc/letsencrypt:ro
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+      nginx:
+        condition: service_started
+    networks:
+      - auradns
+
+  panel:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: auradns-panel
+    restart: unless-stopped
+    environment:
+      DB_PATH: /data/auradns.db
+      COREDNS_RULES_DIR: /etc/coredns/rules
+      LISTEN_ADDR: ":8080"
+      CLICKHOUSE_ADDR: ${CLICKHOUSE_ADDR:-clickhouse:9000}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-auradns}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-auradns}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-auradns}
+      PANEL_USER: ${PANEL_USER:-admin}
+      PANEL_PASSWORD: ${PANEL_PASSWORD:-changeme}
+      SESSION_SECRET: ${SESSION_SECRET:-change-me}
+    volumes:
+      - ./coredns/rules:/etc/coredns/rules
+      - auradns-data:/data
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+      coredns:
+        condition: service_started
+      nginx:
+        condition: service_started
+    networks:
+      - auradns
+
+volumes:
+  auradns-data:
+  clickhouse-data:
+  certbot-conf:
+  certbot-www:
+
+networks:
+  auradns:
+    driver: bridge

@@ -1,0 +1,33 @@
+{
+  "default_action": "allow",
+  "rules": [
+    {
+      "id": 6,
+      "action": "deny",
+      "position": 0,
+      "enabled": true,
+      "patterns": [
+        "*.by"
+      ]
+    },
+    {
+      "id": 4,
+      "action": "allow",
+      "position": 1,
+      "enabled": false,
+      "patterns": [
+        "google.com",
+        "test.google.com"
+      ]
+    },
+    {
+      "id": 5,
+      "action": "deny",
+      "position": 2,
+      "enabled": false,
+      "patterns": [
+        "test.by"
+      ]
+    }
+  ]
+}

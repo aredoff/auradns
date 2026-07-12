@@ -1,0 +1,6 @@
+auraguard /etc/coredns/rules/policy.json
+forward . {$UPSTREAM_1} {$UPSTREAM_2}
+cache 30
+errors
+prometheus :9153
+reload 5s

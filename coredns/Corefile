@@ -1,0 +1,8 @@
+.:53 {
+    import common.corefile
+}
+
+tls://.:{$DOT_PORT} {
+    tls /etc/letsencrypt/live/{$DOT_DOMAIN}/fullchain.pem /etc/letsencrypt/live/{$DOT_DOMAIN}/privkey.pem
+    import common.corefile
+}
