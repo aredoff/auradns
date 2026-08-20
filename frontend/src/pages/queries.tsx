@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { api } from "@/lib/api"
+import { formatLocalDateTime } from "@/lib/datetime"
 import {
   DEFAULT_TIME_RANGE,
   selectionLabel,
@@ -93,7 +94,7 @@ export function QueriesPage() {
                   <div key={q.id} className="space-y-1 rounded-lg border p-3">
                     <div className="break-all font-mono text-sm">{q.domain}</div>
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>{new Date(q.created_at).toLocaleString()}</span>
+                      <span>{formatLocalDateTime(q.created_at)}</span>
                       <Badge variant={q.action === "blocked" ? "destructive" : "secondary"}>
                         {q.action}
                       </Badge>
@@ -117,7 +118,7 @@ export function QueriesPage() {
                     {queries.map((q) => (
                       <TableRow key={q.id}>
                         <TableCell className="text-muted-foreground">
-                          {new Date(q.created_at).toLocaleString()}
+                          {formatLocalDateTime(q.created_at)}
                         </TableCell>
                         <TableCell className="font-mono">{q.domain}</TableCell>
                         <TableCell>{q.client_ip}</TableCell>

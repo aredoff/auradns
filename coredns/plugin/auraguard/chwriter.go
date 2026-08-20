@@ -73,7 +73,7 @@ func (w *httpWriter) migrate(ctx context.Context) error {
     domain String,
     client_ip String,
     action LowCardinality(String),
-    created_at DateTime64(3) DEFAULT now64(3)
+    created_at DateTime64(3, 'UTC') DEFAULT now64(3)
 ) ENGINE = MergeTree
 ORDER BY (created_at, domain)`, w.cfg.Database),
 	}

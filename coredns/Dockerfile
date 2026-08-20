@@ -11,7 +11,7 @@ RUN git clone --depth 1 --branch v1.11.3 https://github.com/coredns/coredns /cor
 
 WORKDIR /coredns
 RUN cp -r /src/coredns/plugin/auraguard ./plugin/auraguard
-RUN sed -i '/^forward:/i auraguard:github.com/coredns/coredns/plugin/auraguard' plugin.cfg
+RUN sed -i '/^cache:/i auraguard:github.com/coredns/coredns/plugin/auraguard' plugin.cfg
 RUN go mod edit -replace github.com/auradns/auradns=/src
 RUN go mod edit -require github.com/auradns/auradns@v0.0.0
 RUN GOFLAGS=-buildvcs=false make gen

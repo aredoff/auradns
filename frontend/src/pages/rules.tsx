@@ -54,6 +54,7 @@ function SortableRule({ rule, onToggle, onEdit, onDelete }: {
           <GripVertical className="h-5 w-5" />
         </button>
         <span className="w-8 text-sm text-muted-foreground">#{rule.position}</span>
+        {rule.name && <span className="text-sm font-medium">{rule.name}</span>}
         <Badge variant={rule.action === "deny" ? "destructive" : "success"}>{rule.action}</Badge>
       </div>
       <div className="flex w-full flex-wrap gap-1 sm:flex-1">
@@ -82,11 +83,13 @@ function SortableRule({ rule, onToggle, onEdit, onDelete }: {
 export function RulesPage() {
   const queryClient = useQueryClient()
   const [newAction, setNewAction] = useState<"allow" | "deny">("deny")
+  const [newName, setNewName] = useState("")
   const [newPatterns, setNewPatterns] = useState("")
   const [testDomain, setTestDomain] = useState("")
   const [testResult, setTestResult] = useState("")
   const [editingRule, setEditingRule] = useState<Rule | null>(null)
   const [editAction, setEditAction] = useState<"allow" | "deny">("deny")
+  const [editName, setEditName] = useState("")
   const [editPatterns, setEditPatterns] = useState("")
   const [editEnabled, setEditEnabled] = useState(true)
   const [editPosition, setEditPosition] = useState("0")
@@ -102,6 +105,7 @@ export function RulesPage() {
   useEffect(() => {
     if (!editingRule) return
     setEditAction(editingRule.action)
+    setEditName(editingRule.name)
     setEditPatterns(editingRule.patterns.join("\n"))
     setEditEnabled(editingRule.enabled)
     setEditPosition(String(editingRule.position))
@@ -115,11 +119,13 @@ export function RulesPage() {
   const createMutation = useMutation({
     mutationFn: () =>
       api.createRule({
+        name: newName.trim(),
         action: newAction,
         patterns: parsePatterns(newPatterns),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rules"] })
+      setNewName("")
       setNewPatterns("")
       toast.success("Rule created")
     },
@@ -131,6 +137,7 @@ export function RulesPage() {
       if (!editingRule) throw new Error("no rule selected")
       const position = Number.parseInt(editPosition, 10)
       return api.updateRule(editingRule.id, {
+        name: editName.trim(),
         action: editAction,
         patterns: parsePatterns(editPatterns),
         enabled: editEnabled,
@@ -198,6 +205,11 @@ export function RulesPage() {
               <DialogTitle>New rule</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
+              <Input
+                placeholder="Name (optional)"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+              />
               <Select value={newAction} onValueChange={(v) => setNewAction(v as "allow" | "deny")}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -266,6 +278,14 @@ export function RulesPage() {
             <DialogTitle>Edit rule #{editingRule?.position}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            <div className="space-y-1">
+              <label className="text-sm text-muted-foreground">Name</label>
+              <Input
+                placeholder="Name (optional)"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+              />
+            </div>
             <Select value={editAction} onValueChange={(v) => setEditAction(v as "allow" | "deny")}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -306,7 +326,7 @@ export function RulesPage() {
         title="Delete rule?"
         description={
           deletingRule
-            ? `Delete rule #${deletingRule.position} (${deletingRule.action}) with patterns: ${deletingRule.patterns.join(", ")}?`
+            ? `Delete rule #${deletingRule.position}${deletingRule.name ? ` "${deletingRule.name}"` : ""} (${deletingRule.action}) with patterns: ${deletingRule.patterns.join(", ")}?`
             : ""
         }
         confirmLabel="Delete"

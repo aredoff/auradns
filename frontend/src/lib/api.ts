@@ -66,9 +66,9 @@ export const api = {
   logout: () => request<void>("/logout", { method: "POST" }),
   getRules: (page = 1, limit = 20) =>
     request<Paginated<Rule>>(`/rules?${pageParams(page, limit)}`),
-  createRule: (body: { action: string; patterns: string[] }) =>
+  createRule: (body: { name?: string; action: string; patterns: string[] }) =>
     request<Rule>("/rules", { method: "POST", body: JSON.stringify(body) }),
-  updateRule: (id: number, body: Partial<{ action: string; patterns: string[]; enabled: boolean; position: number }>) =>
+  updateRule: (id: number, body: Partial<{ name: string; action: string; patterns: string[]; enabled: boolean; position: number }>) =>
     request<Rule>(`/rules/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   deleteRule: (id: number) => request<void>(`/rules/${id}`, { method: "DELETE" }),
   reorderRules: (ids: number[]) =>

@@ -23,6 +23,7 @@ const (
 
 type Rule struct {
 	ID        int64      `json:"id"`
+	Name      string     `json:"name"`
 	Action    RuleAction `json:"action"`
 	Position  int        `json:"position"`
 	Enabled   bool       `json:"enabled"`
@@ -68,7 +69,7 @@ CREATE TABLE IF NOT EXISTS rules (
     action TEXT NOT NULL CHECK(action IN ('allow', 'deny')),
     position INTEGER NOT NULL,
     enabled INTEGER NOT NULL DEFAULT 1,
-    comment TEXT NOT NULL DEFAULT '',
+    name TEXT NOT NULL DEFAULT '',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -92,7 +93,48 @@ CREATE TABLE IF NOT EXISTS auth_lockouts (
 	if _, err := s.db.Exec(schema); err != nil {
 		return err
 	}
+	if err := s.migrateRulesName(); err != nil {
+		return err
+	}
 	return s.ensureDefaultSettings()
+}
+
+func (s *Store) migrateRulesName() error {
+	rows, err := s.db.Query(`PRAGMA table_info(rules)`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	hasComment, hasName := false, false
+	for rows.Next() {
+		var cid int
+		var name, colType string
+		var notNull int
+		var dfltValue sql.NullString
+		var pk int
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &dfltValue, &pk); err != nil {
+			return err
+		}
+		switch name {
+		case "comment":
+			hasComment = true
+		case "name":
+			hasName = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if hasComment && !hasName {
+		_, err = s.db.Exec(`ALTER TABLE rules RENAME COLUMN comment TO name`)
+		return err
+	}
+	if !hasName {
+		_, err = s.db.Exec(`ALTER TABLE rules ADD COLUMN name TEXT NOT NULL DEFAULT ''`)
+		return err
+	}
+	return nil
 }
 
 func (s *Store) ensureDefaultSettings() error {
@@ -144,7 +186,7 @@ func (s *Store) ListRulesPage(offset, limit int) ([]Rule, int, error) {
 	}
 
 	query := `
-SELECT id, action, position, enabled, created_at
+SELECT id, name, action, position, enabled, created_at
 FROM rules ORDER BY position, id`
 	args := []any{}
 	if limit > 0 {
@@ -182,7 +224,7 @@ func scanRule(row scanner) (Rule, error) {
 	var r Rule
 	var enabled int
 	var action string
-	err := row.Scan(&r.ID, &action, &r.Position, &enabled, &r.CreatedAt)
+	err := row.Scan(&r.ID, &r.Name, &action, &r.Position, &enabled, &r.CreatedAt)
 	if err != nil {
 		return r, err
 	}
@@ -212,7 +254,7 @@ SELECT pattern FROM rule_patterns WHERE rule_id = ? ORDER BY position, id`, rule
 
 func (s *Store) GetRule(id int64) (*Rule, error) {
 	row := s.db.QueryRow(`
-SELECT id, action, position, enabled, created_at FROM rules WHERE id = ?`, id)
+SELECT id, name, action, position, enabled, created_at FROM rules WHERE id = ?`, id)
 	r, err := scanRule(row)
 	if err != nil {
 		return nil, err
@@ -237,22 +279,22 @@ func (s *Store) nextPosition() (int, error) {
 	return int(max.Int64) + 1, nil
 }
 
-func (s *Store) CreateRule(action RuleAction, patterns []string) (*Rule, error) {
+func (s *Store) CreateRule(action RuleAction, patterns []string, name string) (*Rule, error) {
 	pos, err := s.nextPosition()
 	if err != nil {
 		return nil, err
 	}
-	return s.createRuleAt(action, patterns, pos)
+	return s.createRuleAt(action, patterns, pos, name)
 }
 
-func (s *Store) createRuleAt(action RuleAction, patterns []string, position int) (*Rule, error) {
+func (s *Store) createRuleAt(action RuleAction, patterns []string, position int, name string) (*Rule, error) {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	id, err := insertRule(tx, action, position)
+	id, err := insertRule(tx, action, position, name)
 	if err != nil {
 		return nil, err
 	}
@@ -265,10 +307,10 @@ func (s *Store) createRuleAt(action RuleAction, patterns []string, position int)
 	return s.GetRule(id)
 }
 
-func insertRule(tx *sql.Tx, action RuleAction, position int) (int64, error) {
+func insertRule(tx *sql.Tx, action RuleAction, position int, name string) (int64, error) {
 	res, err := tx.Exec(`
-INSERT INTO rules (action, position, enabled) VALUES (?, ?, 1)`,
-		action, position,
+INSERT INTO rules (action, position, enabled, name) VALUES (?, ?, 1, ?)`,
+		action, position, name,
 	)
 	if err != nil {
 		return 0, err
@@ -288,7 +330,7 @@ INSERT INTO rule_patterns (rule_id, pattern, position) VALUES (?, ?, ?)`,
 	return nil
 }
 
-func (s *Store) UpdateRule(id int64, action *RuleAction, patterns *[]string, enabled *bool) (*Rule, error) {
+func (s *Store) UpdateRule(id int64, action *RuleAction, patterns *[]string, enabled *bool, name *string) (*Rule, error) {
 	current, err := s.GetRule(id)
 	if err != nil {
 		return nil, err
@@ -298,6 +340,9 @@ func (s *Store) UpdateRule(id int64, action *RuleAction, patterns *[]string, ena
 	}
 	if enabled != nil {
 		current.Enabled = *enabled
+	}
+	if name != nil {
+		current.Name = *name
 	}
 
 	tx, err := s.db.Begin()
@@ -311,8 +356,8 @@ func (s *Store) UpdateRule(id int64, action *RuleAction, patterns *[]string, ena
 		enabledVal = 1
 	}
 	res, err := tx.Exec(`
-UPDATE rules SET action = ?, enabled = ? WHERE id = ?`,
-		current.Action, enabledVal, id,
+UPDATE rules SET action = ?, enabled = ?, name = ? WHERE id = ?`,
+		current.Action, enabledVal, current.Name, id,
 	)
 	if err != nil {
 		return nil, err
@@ -446,7 +491,7 @@ func (s *Store) IsIPLocked(ip string) (bool, *time.Time, error) {
 }
 
 func (s *Store) RecordAuthFailure(ip string, maxAttempts int, lockoutDuration time.Duration) (locked bool, attemptsLeft int, lockedUntil *time.Time, err error) {
-	now := time.Now()
+	now := time.Now().UTC()
 	var failures int
 	var until sql.NullTime
 	err = s.db.QueryRow(
@@ -467,7 +512,7 @@ func (s *Store) RecordAuthFailure(ip string, maxAttempts int, lockoutDuration ti
 
 	failures++
 	if failures >= maxAttempts {
-		lockUntil := now.Add(lockoutDuration)
+		lockUntil := now.Add(lockoutDuration).UTC()
 		_, err = s.db.Exec(`
 INSERT INTO auth_lockouts (ip, failures, locked_until) VALUES (?, ?, ?)
 ON CONFLICT(ip) DO UPDATE SET failures = excluded.failures, locked_until = excluded.locked_until`,

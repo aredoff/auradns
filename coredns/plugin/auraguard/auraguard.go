@@ -53,8 +53,11 @@ func (a *Auraguard) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.M
 		action = "blocked"
 	}
 
-	if a.logger != nil && domain != "" {
-		a.logger.log(chEvent{
+	a.mu.RLock()
+	logger := a.logger
+	a.mu.RUnlock()
+	if logger != nil && domain != "" {
+		logger.log(chEvent{
 			Domain:   domain,
 			ClientIP: clientIP,
 			Action:   action,
@@ -158,7 +161,10 @@ func (a *Auraguard) watch(stop chan struct{}) {
 }
 
 func (a *Auraguard) closeLogger() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
 	if a.logger != nil {
 		a.logger.close()
+		a.logger = nil
 	}
 }

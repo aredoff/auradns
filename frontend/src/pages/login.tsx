@@ -3,6 +3,7 @@ import { Shield } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { formatLocalDateTime } from "@/lib/datetime"
 import { useAuth } from "@/lib/auth"
 
 type LoginError = {
@@ -20,7 +21,7 @@ function parseLoginError(err: unknown): LoginError {
         locked_until?: string
       }
       if (data.locked_until) {
-        const until = new Date(data.locked_until).toLocaleString()
+        const until = formatLocalDateTime(data.locked_until)
         return { message: `IP blocked until ${until}`, lockedUntil: data.locked_until }
       }
       if (data.attempts_left !== undefined) {

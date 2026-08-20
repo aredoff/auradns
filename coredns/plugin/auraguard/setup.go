@@ -13,6 +13,8 @@ import (
 
 const pluginName = "auraguard"
 
+const loggerRetryInterval = 5 * time.Second
+
 func init() { plugin.Register(pluginName, setup) }
 
 func setup(c *caddy.Controller) error {
@@ -21,17 +23,21 @@ func setup(c *caddy.Controller) error {
 		return plugin.Error(pluginName, err)
 	}
 
+	stop := make(chan struct{})
+	loggerStop := make(chan struct{})
+
 	if err := initClickHouseLogger(a); err != nil {
 		log.Printf("auraguard: clickhouse unavailable: %v", err)
+		go a.retryClickHouseLogger(loggerStop)
 	}
 
-	stop := make(chan struct{})
 	c.OnStartup(func() error {
 		go a.watch(stop)
 		return nil
 	})
 	c.OnShutdown(func() error {
 		close(stop)
+		close(loggerStop)
 		a.closeLogger()
 		return nil
 	})
@@ -51,8 +57,37 @@ func initClickHouseLogger(a *Auraguard) error {
 	if err := writer.migrate(ctx); err != nil {
 		return err
 	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.logger != nil {
+		return nil
+	}
 	a.logger = newEventLogger(writer)
 	return nil
+}
+
+func (a *Auraguard) retryClickHouseLogger(stop chan struct{}) {
+	ticker := time.NewTicker(loggerRetryInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-ticker.C:
+			a.mu.RLock()
+			hasLogger := a.logger != nil
+			a.mu.RUnlock()
+			if hasLogger {
+				return
+			}
+			if err := initClickHouseLogger(a); err != nil {
+				log.Printf("auraguard: clickhouse unavailable: %v", err)
+				continue
+			}
+			log.Printf("auraguard: clickhouse logger connected")
+			return
+		}
+	}
 }
 
 func auraguardParse(c *caddy.Controller) (*Auraguard, error) {

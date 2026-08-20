@@ -1,0 +1,35 @@
+---
+description: REST API, auth, and pagination conventions
+globs: internal/api/**/*.go,internal/auth/**/*.go
+alwaysApply: false
+---
+
+# REST API
+
+Stdlib mux with method+path: `mux.HandleFunc("PATCH /api/rules/{id}", ...)`. Prefix `/api`. JSON request/response.
+
+## Auth
+
+Cookie session (`internal/auth.Session`), not Basic Auth. Public: `GET /api/health`, `POST /api/login`, non-`/api` SPA. Login uses IP lockout. Frontend sends `credentials: "include"`.
+
+## Responses
+
+- Success: `writeJSON`. Errors: `writeError` → `{"error":"..."}`.
+- Create: `201`. Delete/logout: `204`. Missing row: `404` via `errors.Is(err, sql.ErrNoRows)`.
+- Lists: `Page[T]` `{items,total,page,limit}` via `parsePage(r, default, max)`.
+- Stats time range: `from`+`to` (RFC3339) else `hours` else `days` (default 7).
+
+```go
+// ❌ BAD
+http.Error(w, err.Error(), 500)
+
+// ✅ GOOD
+if errors.Is(err, sql.ErrNoRows) {
+    writeError(w, http.StatusNotFound, err)
+    return
+}
+writeError(w, http.StatusInternalServerError, err)
+```
+
+After create/patch/delete/reorder/settings: `syncPolicy()`. Keep request structs in the handler file.
+---

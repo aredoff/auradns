@@ -1,0 +1,34 @@
+---
+description: Shared DNS policy engine and policy.json sync
+globs: pkg/policy/**/*.go,internal/rules/**/*.go
+alwaysApply: false
+---
+
+# Policy engine
+
+`pkg/policy` is the single source of truth for matching. Panel `/api/evaluate` and `auraguard` must call `Evaluate`.
+
+## Evaluation
+
+1. Normalize domain: lowercase, trim space, strip trailing `.`
+2. Walk enabled rules by `position` ASC (stable by `id` on ties)
+3. First rule whose any pattern matches wins (OR inside a rule)
+4. No match → `DefaultAction` (`allow` if empty)
+
+Globs: `github.com/gobwas/glob`. Reject empty patterns, spaces, `/`. Dedupe in `NormalizePatterns`.
+
+```go
+// ❌ BAD
+if strings.Contains(domain, "tiktok") { return policy.ActionDeny }
+
+// ✅ GOOD
+result := policy.Evaluate(domain, p)
+blocked := result.Action == policy.ActionDeny
+```
+
+## policy.json
+
+Panel `rules.Generator.Sync` writes `coredns/rules/policy.json` (bind-mounted into CoreDNS). After every rule/settings write, call `Server.syncPolicy()`. Do not hand-edit `policy.json` as the source of truth — SQLite is.
+
+Default deny + exceptions: allow list at lower `position`, then deny `*`.
+---

@@ -1,3 +1,5 @@
+import { formatLocalDateTime } from "@/lib/datetime"
+
 export type PresetTimeRangeId = "1h" | "24h" | "7d" | "30d"
 export type TimeRangeId = PresetTimeRangeId | "custom"
 
@@ -66,8 +68,8 @@ export function selectionToParams(selection: TimeRangeSelection): StatsRangePara
 
 export function selectionLabel(selection: TimeRangeSelection): string {
   if (selection.preset === "custom") {
-    const from = new Date(selection.from).toLocaleString()
-    const to = new Date(selection.to).toLocaleString()
+    const from = formatLocalDateTime(selection.from)
+    const to = formatLocalDateTime(selection.to)
     return `${from} – ${to}`
   }
   return getTimeRange(selection.preset).label.toLowerCase()

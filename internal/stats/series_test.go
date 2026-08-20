@@ -6,7 +6,7 @@ import (
 )
 
 func TestChooseInterval(t *testing.T) {
-	now := time.Now()
+	now := time.Now().UTC()
 
 	tests := []struct {
 		since    time.Duration
@@ -41,7 +41,7 @@ func TestGenerateBucketTimes_24h(t *testing.T) {
 	if len(buckets) != 24 {
 		t.Fatalf("expected 24 buckets, got %d", len(buckets))
 	}
-	if formatBucketTime(buckets[0], "hour") != "2026-07-11 14:00" {
+	if formatBucketTime(buckets[0], "hour") != "2026-07-11T14:00:00Z" {
 		t.Fatalf("unexpected first bucket: %s", formatBucketTime(buckets[0], "hour"))
 	}
 }
@@ -72,8 +72,8 @@ func TestFillTimeSeries_24h(t *testing.T) {
 	window := TimeWindow{Since: since, Until: until}
 
 	sparse := []TimeSeriesPoint{
-		{Time: "2026-07-11 14:00", Blocked: 5, Allowed: 2, Total: 7},
-		{Time: "2026-07-12 10:00", Blocked: 3, Allowed: 1, Total: 4},
+		{Time: "2026-07-11T14:00:00Z", Blocked: 5, Allowed: 2, Total: 7},
+		{Time: "2026-07-12T10:00:00Z", Blocked: 3, Allowed: 1, Total: 4},
 	}
 
 	filled := fillTimeSeries(window, "hour", sparse)

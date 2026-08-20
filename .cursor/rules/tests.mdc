@@ -1,0 +1,30 @@
+---
+description: Go test style for AuraDNS
+globs: "**/*_test.go"
+alwaysApply: false
+---
+
+# Tests
+
+Stdlib `testing` only (no testify). Table-driven cases when several inputs share one assertion. `t.Fatalf` on failure.
+
+## Setup
+
+- SQLite: temp file via helper like `openTestStore(t)` — never the prod path.
+- Policy tests live next to `pkg/policy` and cover allow-before-deny, default allow/deny, block-all + exceptions, glob edge cases.
+- API tests hit `Server.Handler()` with `httptest`.
+
+```go
+// ❌ BAD
+if got.Action != ActionAllow {
+    t.Error("wrong")
+}
+
+// ✅ GOOD
+if got.Action != ActionAllow {
+    t.Fatalf("expected allow, got %s", got.Action)
+}
+```
+
+Cover `position` order and disabled rules. When adding glob syntax or default_action behavior, add a case in `evaluator_test.go`. Run `go test ./...`.
+---

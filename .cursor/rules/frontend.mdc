@@ -1,0 +1,37 @@
+---
+description: React panel UI conventions
+globs: frontend/src/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Frontend
+
+React 19, Vite, Tailwind 4, shadcn/Radix, TanStack Query, react-router-dom 7. Alias `@/` → `frontend/src/`. Lint: oxlint.
+
+## Structure
+
+- Pages in `src/pages/`, layout in `src/components/`.
+- Reusable primitives in `src/components/ui/` — do not restyle them ad hoc; compose with `cn()`.
+- API client: `src/lib/api.ts`. Types: `src/lib/types.ts` (snake_case JSON fields).
+- Auth via `AuthProvider` + cookie session. All `fetch` must use `credentials: "include"`.
+
+## Patterns
+
+- Functional components. Data via `useQuery`/`useMutation`, invalidate related keys after writes.
+- Toasts: `sonner`. Confirm destructive actions with `ConfirmDialog`.
+- Rules reorder: `@dnd-kit`. Pattern input: newline-separated via `parsePatterns`.
+- Stats filters: `src/lib/time-range.ts` → `from`/`to` or `hours`/`days`.
+
+```tsx
+// ❌ BAD
+fetch("/api/rules")
+
+// ✅ GOOD
+const { data } = useQuery({
+  queryKey: ["rules", page],
+  queryFn: () => api.getRules(page, PAGE_SIZE),
+})
+```
+
+After UI changes run `make frontend` so `internal/web/static` stays in sync. Do not hand-edit hashed files in `internal/web/static/assets`.
+---

@@ -9,7 +9,7 @@ import (
 func TestStoreRuleCRUD(t *testing.T) {
 	store := openTestStore(t)
 
-	rule, err := store.CreateRule(RuleActionDeny, []string{"*.tiktok.com", "*ads*"})
+	rule, err := store.CreateRule(RuleActionDeny, []string{"*.tiktok.com", "*ads*"}, "TikTok block")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -17,8 +17,12 @@ func TestStoreRuleCRUD(t *testing.T) {
 		t.Fatalf("expected 2 patterns, got %v", rule.Patterns)
 	}
 
+	if rule.Name != "TikTok block" {
+		t.Fatalf("expected name TikTok block, got %q", rule.Name)
+	}
+
 	enabled := false
-	updated, err := store.UpdateRule(rule.ID, nil, nil, &enabled)
+	updated, err := store.UpdateRule(rule.ID, nil, nil, &enabled, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,11 +53,11 @@ func TestStoreRuleCRUD(t *testing.T) {
 func TestStoreReorderRules(t *testing.T) {
 	store := openTestStore(t)
 
-	first, err := store.CreateRule(RuleActionAllow, []string{"a.com"})
+	first, err := store.CreateRule(RuleActionAllow, []string{"a.com"}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := store.CreateRule(RuleActionDeny, []string{"b.com"})
+	second, err := store.CreateRule(RuleActionDeny, []string{"b.com"}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,15 +101,15 @@ func TestStoreSettings(t *testing.T) {
 func TestStoreMoveRuleToPosition(t *testing.T) {
 	store := openTestStore(t)
 
-	first, err := store.CreateRule(RuleActionAllow, []string{"a.com"})
+	first, err := store.CreateRule(RuleActionAllow, []string{"a.com"}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := store.CreateRule(RuleActionDeny, []string{"b.com"})
+	second, err := store.CreateRule(RuleActionDeny, []string{"b.com"}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	third, err := store.CreateRule(RuleActionDeny, []string{"c.com"})
+	third, err := store.CreateRule(RuleActionDeny, []string{"c.com"}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +130,7 @@ func TestStoreMoveRuleToPosition(t *testing.T) {
 func TestListRulesPage(t *testing.T) {
 	store := openTestStore(t)
 	for i := 0; i < 5; i++ {
-		if _, err := store.CreateRule(RuleActionDeny, []string{"*.example.com"}); err != nil {
+		if _, err := store.CreateRule(RuleActionDeny, []string{"*.example.com"}, ""); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -1,6 +1,6 @@
 auraguard /etc/coredns/rules/policy.json
+cache {$CACHE_TTL}
 forward . {$UPSTREAM_1} {$UPSTREAM_2}
-cache 30
 errors
 prometheus :9153
 reload 5s

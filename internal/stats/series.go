@@ -33,16 +33,16 @@ func chooseInterval(since, until time.Time) string {
 func intervalBucket(interval string) (selectExpr, groupExpr string) {
 	switch interval {
 	case "minute":
-		expr := "formatDateTime(toStartOfMinute(created_at), '%Y-%m-%d %H:%i')"
+		expr := "formatDateTime(toStartOfMinute(created_at, 'UTC'), '%Y-%m-%dT%H:%i:00Z')"
 		return expr + " AS bucket", "bucket"
 	case "hour":
-		expr := "formatDateTime(toStartOfHour(created_at), '%Y-%m-%d %H:00')"
+		expr := "formatDateTime(toStartOfHour(created_at, 'UTC'), '%Y-%m-%dT%H:00:00Z')"
 		return expr + " AS bucket", "bucket"
 	case "week":
-		expr := "formatDateTime(toStartOfWeek(created_at), '%Y-%m-%d')"
+		expr := "formatDateTime(toStartOfWeek(created_at, 1, 'UTC'), '%Y-%m-%dT00:00:00Z')"
 		return expr + " AS bucket", "bucket"
 	default:
-		expr := "toString(toDate(created_at))"
+		expr := "formatDateTime(toStartOfDay(created_at, 'UTC'), '%Y-%m-%dT00:00:00Z')"
 		return expr + " AS bucket", "bucket"
 	}
 }
@@ -61,19 +61,20 @@ func intervalStep(interval string) time.Duration {
 }
 
 func truncateToInterval(t time.Time, interval string) time.Time {
+	t = t.UTC()
 	switch interval {
 	case "minute":
 		return t.Truncate(time.Minute)
 	case "hour":
 		return t.Truncate(time.Hour)
 	case "day":
-		return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
+		return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
 	case "week":
 		weekday := int(t.Weekday())
 		if weekday == 0 {
 			weekday = 7
 		}
-		midnight := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
+		midnight := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
 		return midnight.AddDate(0, 0, -(weekday - 1))
 	default:
 		return t
@@ -81,19 +82,21 @@ func truncateToInterval(t time.Time, interval string) time.Time {
 }
 
 func formatBucketTime(t time.Time, interval string) string {
+	t = t.UTC()
 	switch interval {
 	case "minute":
-		return t.Format("2006-01-02 15:04")
+		return t.Format("2006-01-02T15:04:00Z")
 	case "hour":
-		return t.Format("2006-01-02 15:00")
+		return t.Format("2006-01-02T15:00:00Z")
 	default:
-		return t.Format("2006-01-02")
+		return t.Format("2006-01-02T00:00:00Z")
 	}
 }
 
 func generateBucketTimes(since, until time.Time, interval string) []time.Time {
 	step := intervalStep(interval)
-	start := truncateToInterval(since, interval)
+	start := truncateToInterval(since.UTC(), interval)
+	until = until.UTC()
 	var buckets []time.Time
 	for t := start; t.Before(until); t = t.Add(step) {
 		buckets = append(buckets, t)

@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { api } from "@/lib/api"
+import { formatChartLabel, formatChartTooltip } from "@/lib/datetime"
 import {
   DEFAULT_TIME_RANGE,
   selectionLabel,
@@ -19,21 +20,6 @@ const intervalLabels: Record<TimeSeriesStats["interval"], string> = {
   hour: "Queries per hour",
   day: "Queries per day",
   week: "Queries per week",
-}
-
-function parseBucketTime(time: string): Date {
-  if (time.includes(" ")) {
-    return new Date(time.replace(" ", "T"))
-  }
-  return new Date(`${time}T00:00:00`)
-}
-
-function formatChartLabel(time: string, interval: TimeSeriesStats["interval"]): string {
-  const date = parseBucketTime(time)
-  if (interval === "minute" || interval === "hour") {
-    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-  }
-  return date.toLocaleDateString([], { day: "numeric", month: "short" })
 }
 
 function TopDomainsTable({ title, items }: { title: string; items: TopDomain[] }) {
@@ -89,6 +75,7 @@ export function DashboardPage() {
 
   const interval = series?.interval ?? "day"
   const chartData = (series?.points ?? []).map((point) => ({
+    time: point.time,
     label: formatChartLabel(point.time, interval),
     blocked: point.blocked,
     allowed: point.allowed,
@@ -139,7 +126,12 @@ export function DashboardPage() {
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="label" angle={-30} textAnchor="end" height={50} tick={{ fontSize: 10 }} />
                 <YAxis />
-                <Tooltip />
+                <Tooltip
+                  labelFormatter={(_, payload) => {
+                    const time = payload?.[0]?.payload?.time as string | undefined
+                    return time ? formatChartTooltip(time) : ""
+                  }}
+                />
                 <Bar dataKey="blocked" fill="#ef4444" name="Blocked" />
                 <Bar dataKey="allowed" fill="#22c55e" name="Allowed" />
               </BarChart>

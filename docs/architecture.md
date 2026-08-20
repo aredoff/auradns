@@ -24,7 +24,7 @@ flowchart LR
 
 1. Client sends DNS query to CoreDNS.
 2. **auraguard** plugin reads `policy.json` and logs event to ClickHouse.
-3. For A/AAAA: **block** → `0.0.0.0` / `::`, **allow** → forward → cache → upstream.
+3. For A/AAAA: **block** → `0.0.0.0` / `::`, **allow** → cache → forward → upstream.
 4. Other query types pass through without filtering.
 
 ## Shared policy engine

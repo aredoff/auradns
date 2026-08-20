@@ -2,6 +2,7 @@ export type RuleAction = "allow" | "deny"
 
 export interface Rule {
   id: number
+  name: string
   action: RuleAction
   position: number
   enabled: boolean

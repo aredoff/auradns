@@ -1,0 +1,31 @@
+---
+description: CoreDNS auraguard plugin behavior
+globs: coredns/**/*.go
+alwaysApply: false
+---
+
+# auraguard
+
+CoreDNS plugin. Register as `auraguard`. Hot-reloads `policy.json` (mtime + background `watch`).
+
+## DNS path
+
+- Non-A/AAAA: `plugin.NextOrFailure` (no filter, no stats).
+- Load policy, `policy.Evaluate(state.Name(), ...)`.
+- Deny: write sinkhole answer, `RcodeSuccess`. Allow: forward to `Next`.
+- Log every filtered A/AAAA to ClickHouse (`allowed`/`blocked`) via buffered HTTP writer — must not block the DNS hot path.
+
+```go
+// ❌ BAD — filter all types / insert to ClickHouse inline
+result := policy.Evaluate(state.Name(), a.policy)
+
+// ✅ GOOD — A/AAAA only; log via buffered writer
+if qtype != dns.TypeA && qtype != dns.TypeAAAA {
+    return plugin.NextOrFailure(a.Name(), a.Next, ctx, w, r)
+}
+```
+
+Plugin writes stats over HTTP (`:8123`). Panel reads via `pkg/clickhouse` native protocol. Keep that split.
+
+Do not import `internal/` from the plugin. Share matching logic only through `pkg/policy`.
+---

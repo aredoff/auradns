@@ -26,6 +26,7 @@ DoT (recommended for Android 9+): Private DNS hostname `aura1.example.com`.
 |----------|---------|-------------|
 | `UPSTREAM_1` | 1.1.1.1 | Primary upstream DNS |
 | `UPSTREAM_2` | 8.8.8.8 | Secondary upstream DNS |
+| `CACHE_TTL` | 30 | Max cache TTL in seconds |
 | `DNS_PORT` | 53 | DNS listen port |
 | `DOT_DOMAIN` | aura1.example.com | DoT hostname |
 | `DOT_PORT` | 853 | DoT listen port |

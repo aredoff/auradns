@@ -191,6 +191,7 @@ func (s *Server) handleListRules(w http.ResponseWriter, r *http.Request) {
 }
 
 type createRuleRequest struct {
+	Name     string        `json:"name"`
 	Action   db.RuleAction `json:"action"`
 	Patterns []string      `json:"patterns"`
 }
@@ -211,7 +212,7 @@ func (s *Server) handleCreateRule(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
-	rule, err := s.store.CreateRule(action, patterns)
+	rule, err := s.store.CreateRule(action, patterns, strings.TrimSpace(req.Name))
 	if err != nil {
 		writeError(w, http.StatusConflict, err)
 		return
@@ -241,6 +242,7 @@ func (s *Server) handleGetRule(w http.ResponseWriter, r *http.Request) {
 }
 
 type patchRuleRequest struct {
+	Name     *string        `json:"name"`
 	Action   *db.RuleAction `json:"action"`
 	Patterns *[]string      `json:"patterns"`
 	Enabled  *bool          `json:"enabled"`
@@ -276,7 +278,12 @@ func (s *Server) handlePatchRule(w http.ResponseWriter, r *http.Request) {
 		}
 		patterns = &normalized
 	}
-	rule, err := s.store.UpdateRule(id, action, patterns, req.Enabled)
+	var name *string
+	if req.Name != nil {
+		trimmed := strings.TrimSpace(*req.Name)
+		name = &trimmed
+	}
+	rule, err := s.store.UpdateRule(id, action, patterns, req.Enabled, name)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			writeError(w, http.StatusNotFound, err)
@@ -524,7 +531,7 @@ func parseTimeWindow(r *http.Request) (stats.TimeWindow, error) {
 		if err != nil {
 			return stats.TimeWindow{}, err
 		}
-		until := time.Now()
+		until := time.Now().UTC()
 		if toRaw := strings.TrimSpace(r.URL.Query().Get("to")); toRaw != "" {
 			until, err = parseDateTime(toRaw)
 			if err != nil {
@@ -534,11 +541,11 @@ func parseTimeWindow(r *http.Request) (stats.TimeWindow, error) {
 		if !until.After(since) {
 			return stats.TimeWindow{}, errors.New("to must be after from")
 		}
-		return stats.TimeWindow{Since: since, Until: until}, nil
+		return stats.TimeWindow{Since: since.UTC(), Until: until.UTC()}, nil
 	}
 
 	if hours, err := strconv.Atoi(r.URL.Query().Get("hours")); err == nil && hours > 0 {
-		now := time.Now()
+		now := time.Now().UTC()
 		return stats.TimeWindow{
 			Since: now.Add(-time.Duration(hours) * time.Hour),
 			Until: now,
@@ -548,7 +555,7 @@ func parseTimeWindow(r *http.Request) (stats.TimeWindow, error) {
 	if err != nil || days <= 0 {
 		days = 7
 	}
-	now := time.Now()
+	now := time.Now().UTC()
 	return stats.TimeWindow{
 		Since: now.Add(-time.Duration(days) * 24 * time.Hour),
 		Until: now,
@@ -556,14 +563,16 @@ func parseTimeWindow(r *http.Request) (stats.TimeWindow, error) {
 }
 
 func parseDateTime(raw string) (time.Time, error) {
+	if t, err := time.Parse(time.RFC3339, raw); err == nil {
+		return t.UTC(), nil
+	}
 	formats := []string{
-		time.RFC3339,
 		"2006-01-02T15:04",
 		"2006-01-02 15:04",
 		"2006-01-02",
 	}
 	for _, layout := range formats {
-		if t, err := time.Parse(layout, raw); err == nil {
+		if t, err := time.ParseInLocation(layout, raw, time.UTC); err == nil {
 			return t, nil
 		}
 	}

@@ -1,0 +1,38 @@
+---
+description: AuraDNS architecture, layout, and invariants
+alwaysApply: true
+---
+
+# AuraDNS
+
+DNS parental control: CoreDNS `auraguard` filters queries, Go panel serves REST + shadcn UI, SQLite stores rules, ClickHouse stores query stats.
+
+## Layout
+
+- `cmd/panel` — panel process (API + embedded SPA)
+- `pkg/policy` — shared glob evaluation (panel + plugin)
+- `pkg/clickhouse` — ClickHouse client used by panel stats
+- `internal/api` — stdlib `http.ServeMux` REST
+- `internal/db` — SQLite rules/settings
+- `internal/rules` — writes `coredns/rules/policy.json`
+- `internal/stats` — ClickHouse read API
+- `internal/auth` — cookie session + IP lockout
+- `coredns/plugin/auraguard` — DNS filter + async ClickHouse writes
+- `frontend/` — React 19, Vite, Tailwind 4, shadcn, TanStack Query
+- Built UI is copied to `internal/web/static` (`make frontend`)
+
+## Invariants
+
+- Evaluate domains only via `pkg/policy.Evaluate`. Do not duplicate glob logic.
+- SQLite = config (rules, settings). ClickHouse = query logs (`query_stats`). Do not mix.
+- Policy actions: `allow` | `deny`. Stats actions: `allowed` | `blocked`.
+- Mutating rules/settings must call `syncPolicy()` so CoreDNS sees `policy.json`.
+- Filter only A/AAAA. Block reply: `0.0.0.0` / `::` (TTL 60). Other types pass through.
+- Code and comments in English. Minimal comments. Prefer existing packages over new deps.
+
+## Commands
+
+- Tests: `make test` / `go test ./...`
+- UI build: `make frontend`
+- Stack: `make docker-up`
+---

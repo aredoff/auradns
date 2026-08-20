@@ -142,6 +142,7 @@ ORDER BY created_at DESC LIMIT ? OFFSET ?`
 		if err := rows.Scan(&q.ID, &q.Domain, &q.ClientIP, &q.Action, &q.CreatedAt); err != nil {
 			return nil, fmt.Errorf("scan recent query: %w", err)
 		}
+		q.CreatedAt = q.CreatedAt.UTC()
 		items = append(items, q)
 	}
 	if err := rows.Err(); err != nil {

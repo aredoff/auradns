@@ -39,6 +39,7 @@ services:
     container_name: auradns-clickhouse
     restart: unless-stopped
     environment:
+      TZ: UTC
       CLICKHOUSE_DB: ${CLICKHOUSE_DB:-auradns}
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:-auradns}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-auradns}
@@ -65,8 +66,10 @@ services:
       - "${DNS_PORT:-53}:53/tcp"
       - "${DOT_PORT:-853}:853/tcp"
     environment:
+      TZ: UTC
       UPSTREAM_1: ${UPSTREAM_1:-1.1.1.1}
       UPSTREAM_2: ${UPSTREAM_2:-8.8.8.8}
+      CACHE_TTL: ${CACHE_TTL:-30}
       DOT_DOMAIN: ${DOT_DOMAIN:-aura1.example.com}
       DOT_PORT: ${DOT_PORT:-853}
       CLICKHOUSE_ADDR: ${CLICKHOUSE_ADDR:-clickhouse:9000}
@@ -91,6 +94,7 @@ services:
     container_name: auradns-panel
     restart: unless-stopped
     environment:
+      TZ: UTC
       DB_PATH: /data/auradns.db
       COREDNS_RULES_DIR: /etc/coredns/rules
       LISTEN_ADDR: ":8080"

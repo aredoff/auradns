@@ -1,0 +1,36 @@
+---
+description: Go conventions for AuraDNS backend
+globs: "**/*.go"
+alwaysApply: false
+---
+
+# Go
+
+Go 1.25, module `github.com/auradns/auradns`. Standard library first (`net/http`, `database/sql`, `log/slog`). No router/ORM frameworks.
+
+## Style
+
+- Constructor injection: `NewX(...)`, pointer receivers for mutating types.
+- `env(key, fallback)` for config. JSON `slog` in processes.
+- Named fields in composite literals. Initialize slices/maps (`[]T{}`), never nil for JSON.
+- Wrap errors with `%w` when adding context. Use `errors.Is` for sentinels (`sql.ErrNoRows`).
+- SQL: parameterized queries only. SQLite WAL DSN already set in `db.Open`.
+- Context timeouts on ClickHouse I/O (`10s` is the project default).
+- Do not add comments that restate the code.
+
+```go
+// ❌ BAD — nil slice JSON-encodes as null
+var items []db.Rule
+writeJSON(w, http.StatusOK, items)
+
+// ✅ GOOD
+items := []db.Rule{}
+writeJSON(w, http.StatusOK, Page[db.Rule]{Items: items, Page: page, Limit: limit, Total: total})
+```
+
+## Packages
+
+- Shared domain types live in `pkg/policy`, not in `internal/db`.
+- Panel-only code stays in `internal/`. Plugin-only code stays in `coredns/plugin/auraguard`.
+- Keep `db.Rule` and `policy.Rule` separate; convert in `rules.BuildPolicy`.
+---
