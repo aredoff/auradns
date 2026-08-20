@@ -1,14 +1,17 @@
-FROM golang:1.25-alpine AS builder
+# syntax=docker/dockerfile:1
 
-RUN apk add --no-cache gcc musl-dev
+FROM golang:1.25-alpine AS builder
 
 WORKDIR /src
 COPY go.mod go.sum ./
-RUN go mod download
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download
 COPY pkg ./pkg
 COPY internal ./internal
 COPY cmd ./cmd
-RUN CGO_ENABLED=1 GOOS=linux go build -o /panel ./cmd/panel
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=linux go build -o /panel ./cmd/panel
 
 FROM alpine:3.20
 RUN apk add --no-cache ca-certificates
