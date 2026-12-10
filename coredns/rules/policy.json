@@ -1,32 +1,162 @@
 {
-  "default_action": "allow",
+  "default_action": "deny",
   "rules": [
     {
-      "id": 6,
+      "id": 7,
       "action": "deny",
       "position": 0,
       "enabled": true,
       "patterns": [
-        "*.by"
+        "*.googlevideo.com",
+        "s.youtube.com",
+        "*.ytimg.com",
+        "*.youtube.com"
       ]
     },
     {
       "id": 4,
       "action": "allow",
       "position": 1,
-      "enabled": false,
+      "enabled": true,
       "patterns": [
-        "google.com",
-        "test.google.com"
+        "*.telegram.org",
+        "*.telegram.me",
+        "*.t.me",
+        "*.tx.me",
+        "*.tdesktop.com",
+        "*.telesco.pe",
+        "*.telegra.ph",
+        "*.graph.org",
+        "*.cdn-telegram.org"
+      ]
+    },
+    {
+      "id": 1,
+      "action": "allow",
+      "position": 2,
+      "enabled": true,
+      "patterns": [
+        "*.by"
+      ]
+    },
+    {
+      "id": 2,
+      "action": "allow",
+      "position": 3,
+      "enabled": true,
+      "patterns": [
+        "*.samsungdm.com",
+        "*.samsungdis.com",
+        "*.samsungmobile.com",
+        "*.samsungcloud.com",
+        "*.samsungapps.com",
+        "*.samsung.com",
+        "*.ospserver.net"
       ]
     },
     {
       "id": 5,
-      "action": "deny",
-      "position": 2,
-      "enabled": false,
+      "action": "allow",
+      "position": 4,
+      "enabled": true,
       "patterns": [
-        "test.by"
+        "kidsmanagement-pa.googleapis.com",
+        "*.kidsmanagement.googleapis.com",
+        "socialuserlocation.googleapis.com",
+        "*.families.google.com",
+        "*.kids.google.com"
+      ]
+    },
+    {
+      "id": 6,
+      "action": "allow",
+      "position": 5,
+      "enabled": true,
+      "patterns": [
+        "*.google.com",
+        "*.googleapis.com",
+        "*.gstatic.com",
+        "*.googleusercontent.com",
+        "*.gvt1.com",
+        "*.android.com",
+        "*.ggpht.com",
+        "*.families.google.com",
+        "*.kids.google.com",
+        "*.coconnections.googleapis.com",
+        "*.kidsmanagement.googleapis.com",
+        "*.people-pa.googleapis.com",
+        "*.fcm.googleapis.com",
+        "*.fcmmessaging.googleapis.com",
+        "*.play.google.com"
+      ]
+    },
+    {
+      "id": 8,
+      "action": "allow",
+      "position": 6,
+      "enabled": true,
+      "patterns": [
+        "*.weather.com"
+      ]
+    },
+    {
+      "id": 9,
+      "action": "allow",
+      "position": 7,
+      "enabled": true,
+      "patterns": [
+        "*.centurygame.com",
+        "*.centurygames.net",
+        "*.unity3d.com",
+        "*.awsglobalaccelerator.com"
+      ]
+    },
+    {
+      "id": 10,
+      "action": "allow",
+      "position": 8,
+      "enabled": true,
+      "patterns": [
+        "dc.chillyroom.com",
+        "cdn.chillyroom.com",
+        "api-gateway.soulknight.chillyroom.com",
+        "*.chillyroom.com",
+        "android.bugly.qq.com",
+        "gos-api.gos-gsp.io"
+      ]
+    },
+    {
+      "id": 11,
+      "action": "allow",
+      "position": 9,
+      "enabled": true,
+      "patterns": [
+        "*.photonengine.io"
+      ]
+    },
+    {
+      "id": 12,
+      "action": "allow",
+      "position": 10,
+      "enabled": true,
+      "patterns": [
+        "*.kooappsservers.com",
+        "api.phoenixcloud.io",
+        "usa-kooapps-dlc.s3.amazonaws.com",
+        "www.phoenixcloud.io",
+        "firebase-settings.crashlytics.com",
+        "*.snake.io",
+        "*.kooapps.com"
+      ]
+    },
+    {
+      "id": 13,
+      "action": "allow",
+      "position": 11,
+      "enabled": true,
+      "patterns": [
+        "*.duolingo.com",
+        "*.cloudfront.net"
       ]
     }
   ]
